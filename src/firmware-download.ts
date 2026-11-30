@@ -23,3 +23,16 @@ export function getReleasedFirmware(): File {
   if (!image) throw Error("Unlock access before selecting release firmware.");
   return new File([image], release.metadata.filename, { type: "application/octet-stream" });
 }
+
+// The existing 2.0.1 Config Tool distribution predates packaged browser OTA.
+// Bind both artifacts so a future embedded release cannot be substituted.
+export async function resolveConfigToolRelease(file: File): Promise<File> {
+  const expected = "f5b3216ed3520a5f7e1708a8cd2a600f8b65a8dfae477330c97c5f8bdd204856";
+  if (file.size === 7600640) {
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+    const hex = Array.from(hash, b => b.toString(16).padStart(2, "0")).join("");
+    if (hex === expected && release.metadata.sha256 === "72f0c39702d45256426a7d4bbcd3eba9875f0af2f0c1b3ad3e390b01900c4f07")
+      return getReleasedFirmware();
+  }
+  throw Error("No verified OTA image is available for this FW package. Select its matching OTA .bin or use Config Tool.");
+}

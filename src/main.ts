@@ -1,6 +1,6 @@
 import "./styles.css";
 import { setupMicrophoneTest } from "./microphone-test";
-import { unlockReleasedFirmware, getReleasedFirmware } from "./firmware-download";
+import { unlockReleasedFirmware, getReleasedFirmware, resolveConfigToolRelease } from "./firmware-download";
 import { WebBluetoothTransport, getConsoleCommands, isDeviceRuntimeUnlocked, unlockDeviceRuntime } from "./transports";
 import { OTA_IMAGE_MAX_SIZE, validateOtaImage } from "./ota";
 import type { AxilTransport, OtaProgress, TelemetrySnapshot, TransportEvent } from "./types";
@@ -192,7 +192,7 @@ function render(): void {
               <h2 class="update-heading">Firmware update</h2>
               <label class="release-choice"><input id="use-release-firmware" type="checkbox" checked disabled /> Use release firmware 2.0.1</label>
               <label class="file-button" for="firmware-file">Choose firmware <span aria-hidden="true">＋</span></label>
-              <input class="visually-hidden" id="firmware-file" type="file" accept=".bin" />
+              <input class="visually-hidden" id="firmware-file" type="file" accept=".FW,.bin" />
               <p class="file-name">No file selected</p>
               <button class="button update-button" id="update-firmware" type="button" disabled><span id="update-label">Update OTA</span><span id="update-arrow" aria-hidden="true">↑</span></button>
               <div class="ota-progress" id="ota-progress" hidden><span id="ota-progress-label" role="status"></span><div id="ota-transfer-metrics" title="Average transfer rate since OTA started, including device waits."></div><button class="text-button" id="cancel-update" type="button">Cancel</button></div>
@@ -361,7 +361,8 @@ function refresh(): void {
   const balance = balanceValue();
   const volume = field("volume");
   const volumeMax = field("volumeMax") ?? caps?.musicVolumeMax ?? 16;
-  text("#firmware-version", field("firmwareVersion", Infinity) ?? "—");
+  const version = field("firmwareVersion", Infinity);
+  text("#firmware-version", version && /^2\.\d+\.\d+$/.test(version) ? `AXIL ${version}` : version ?? (connected() ? "Unconfirmed" : "—"));
   text(".ht-state", ht === undefined ? "HT —" : ht ? "HT enabled" : "HT disabled");
   const toggle = element("#ht-toggle");
   toggle.classList.toggle("active", ht === true);
@@ -437,7 +438,7 @@ function refresh(): void {
   update.setAttribute("aria-label", `OTA update: ${updateLabel}`);
   element("#update-arrow").hidden = state.otaStatus !== "idle";
   if (state.otaStatus !== "idle") refreshOtaMetrics();
-  text("#capability-note", !active ? "Connect to read device state. OTA uses AXIL_OTA.bin." : !state.negotiated ? "Checking firmware capabilities…" : !caps?.hearThroughBalance ? "Compatibility mode: only supported features are available. Use OTA to update an older version." : level === undefined && !state.updating ? "Device state is stale or has not been received. Controls are paused." : "");
+  text("#capability-note", !active ? "Connect over BLE to read the installed version. Choose the release Config Tool .FW or a verified OTA .bin." : !state.negotiated ? "Checking firmware capabilities…" : !caps?.hearThroughBalance ? "Compatibility mode: only supported features are available. Use OTA to update an older version." : level === undefined && !state.updating ? "Device state is stale or has not been received. Controls are paused." : "");
 }
 
 function receive(event: TransportEvent): void {
@@ -600,8 +601,9 @@ async function selectFirmware(): Promise<void> {
   refresh();
   if (!file) return;
   try {
-    if (file.size > OTA_IMAGE_MAX_SIZE) throw new Error(`OTA image is too large; maximum ${OTA_IMAGE_MAX_SIZE / 1024 / 1024} MiB.`);
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const otaFile = /\.fw$/i.test(file.name) ? await resolveConfigToolRelease(file) : file;
+    if (otaFile.size > OTA_IMAGE_MAX_SIZE) throw new Error(`OTA image is too large; maximum ${OTA_IMAGE_MAX_SIZE / 1024 / 1024} MiB.`);
+    const bytes = new Uint8Array(await otaFile.arrayBuffer());
     validateOtaImage(bytes);
     if (selection !== fileSelection) return;
     firmwareBytes = bytes;
