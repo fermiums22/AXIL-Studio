@@ -27,11 +27,11 @@ export function getReleasedFirmware(): File {
 // Only the matching Config Tool package may select the embedded OTA release.
 // Bind both artifacts so a future embedded release cannot be substituted.
 export async function resolveConfigToolRelease(file: File): Promise<File> {
-  const expected = "874f7f73e26582c0798893e7b4d4558c8733fee0a8051080829dbe4bfde8bab5";
+  const expected = "a9ff861c38294e01a4be08934aeb984a111b374c3e1f7e81f4ff35ecf7ef4aca";
   if (file.size === 7601152) {
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
     const hex = Array.from(hash, b => b.toString(16).padStart(2, "0")).join("");
-    if (hex === expected && release.metadata.sha256 === "2e0d785ba2ae8d0488b332282f0f578684cb535ef34abb26b07054af792f7d2b")
+    if (hex === expected && release.metadata.sha256 === "90dec963f3d239fe66b40ca0e47f3d00dc5d7a04cfd4a6bbbb63057eb91d220f")
       return getReleasedFirmware();
   }
   throw Error("No verified OTA image is available for this FW package. Select its matching OTA .bin or use Config Tool.");
