@@ -41,6 +41,7 @@ export interface TransportCapabilities {
   readonly equalizer: boolean;
   readonly voicePrompts: boolean;
   readonly factoryReset?: boolean;
+  readonly mediaControls?: boolean;
   readonly sleep: boolean;
   readonly microphone: boolean;
   readonly inputs: boolean;
