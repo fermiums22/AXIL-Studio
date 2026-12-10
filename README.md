@@ -2,7 +2,7 @@
 
 ## Release firmware
 
-Enter the Studio password. **Use release firmware 2.0.0** is checked by default,
+Enter the Studio password. **Use release firmware 2.0.4** is checked by default,
 so the approved image is ready for OTA after decryption and size/SHA-256/container
 checks. No download or file selection is required. **Choose firmware** selects a
 custom `.bin` and unchecks the release option. Check it again to restore the release.
