@@ -43,6 +43,7 @@ export interface TransportCapabilities {
   readonly factoryReset?: boolean;
   readonly mediaControls?: boolean;
   readonly callVolume?: boolean;
+  readonly peakCounter?: boolean;
   readonly callControls?: boolean;
   readonly sleep: boolean;
   readonly microphone: boolean;
